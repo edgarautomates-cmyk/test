@@ -1,0 +1,230 @@
+{
+  "name": "Co-Build Lead Generation",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 20 * * 0"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Every Sunday 8PM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1,
+      "position": [250, 300]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Instagram Lead Scraping with Firecrawl\nconst FIRECRAWL_API_KEY = 'fc-31c433784440482697eb9bf663566f99';\nconst FIRECRAWL_API_URL = 'https://api.firecrawl.dev/v0';\n\nconst TARGET_KEYWORDS = [\n  'coach', 'coaching', 'consultant', 'consulting', 'mentor',\n  'koučs', 'konsultants', 'коуч', 'консультант', 'наставник'\n];\n\nconst GEO_KEYWORDS = ['riga', 'latvia', 'latvija', 'рига', 'латвия'];\n\nconst TOOL_INDICATORS = [\n  'calendly', 'linktree', 'stripe', 'systeme.io', 'whatsapp',\n  'typeform', 'zoom', 'kajabi', 'teachable', 'notion'\n];\n\n// Function to scrape a URL\nasync function scrapeUrl(url) {\n  const response = await $http.request({\n    method: 'POST',\n    url: `${FIRECRAWL_API_URL}/scrape`,\n    headers: {\n      'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,\n      'Content-Type': 'application/json'\n    },\n    body: {\n      url: url,\n      pageOptions: {\n        includeHtml: false,\n        onlyMainContent: true\n      }\n    }\n  });\n  return response;\n}\n\n// Function to check if profile matches criteria\nfunction matchesCriteria(content) {\n  const lowerContent = content.toLowerCase();\n  return TARGET_KEYWORDS.some(keyword => lowerContent.includes(keyword.toLowerCase()));\n}\n\n// Function to extract follower count\nfunction extractFollowers(content) {\n  const match = content.match(/([\\d,\\.]+[kKmM]?)\\s*followers?/);\n  return match ? match[1] : null;\n}\n\n// Function to extract business type\nfunction extractBusinessType(content) {\n  const lowerContent = content.toLowerCase();\n  if (lowerContent.includes('coach') || lowerContent.includes('коуч') || lowerContent.includes('koučs')) return 'Coach';\n  if (lowerContent.includes('consultant') || lowerContent.includes('консультант') || lowerContent.includes('konsultants')) return 'Consultant';\n  if (lowerContent.includes('agency') || lowerContent.includes('агентство')) return 'Agency';\n  if (lowerContent.includes('mentor') || lowerContent.includes('наставник')) return 'Mentor';\n  return 'Service Provider';\n}\n\n// Search keywords for Instagram\nconst searchKeywords = ['coach', 'consultant', 'mentor', 'bizness', 'koučs'];\nconst instagramLeads = [];\n\n// For demo purposes, we'll use a simplified approach\n// In production, you'd scrape search results first, then individual profiles\nconst sampleProfiles = [\n  'https://www.instagram.com/coachriga/',\n  'https://www.instagram.com/latviacoaching/',\n  'https://www.instagram.com/rigabusiness/',\n  'https://www.instagram.com/mentorlatvia/',\n  'https://www.instagram.com/consultriga/'\n];\n\n// Scrape profiles (limited for demo)\nfor (const profileUrl of sampleProfiles) {\n  try {\n    const scraped = await scrapeUrl(profileUrl);\n    \n    if (scraped && scraped.data) {\n      const content = scraped.data.markdown || '';\n      const metadata = scraped.data.metadata || {};\n      \n      if (matchesCriteria(content)) {\n        const lowerContent = content.toLowerCase();\n        const hasGeo = GEO_KEYWORDS.some(geo => lowerContent.includes(geo.toLowerCase()));\n        const toolMentions = TOOL_INDICATORS.filter(tool => lowerContent.includes(tool.toLowerCase()));\n        \n        instagramLeads.push({\n          name: metadata.title || 'Unknown',\n          profile_url: metadata.sourceURL || profileUrl,\n          platform: 'Instagram',\n          business_type: extractBusinessType(content),\n          geographic_match: hasGeo,\n          tool_mentions: toolMentions.join(', '),\n          follower_count: extractFollowers(content),\n          description: (metadata.description || '').substring(0, 200),\n          scraped_at: new Date().toISOString()\n        });\n      }\n    }\n    \n    // Rate limiting\n    await new Promise(resolve => setTimeout(resolve, 2000));\n    \n    if (instagramLeads.length >= 25) break;\n  } catch (error) {\n    console.log(`Error scraping ${profileUrl}: ${error.message}`);\n  }\n}\n\nreturn instagramLeads;"
+      },
+      "id": "scrape-instagram",
+      "name": "Scrape Instagram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 200]
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// LinkedIn Lead Scraping with Firecrawl\nconst FIRECRAWL_API_KEY = 'fc-31c433784440482697eb9bf663566f99';\nconst FIRECRAWL_API_URL = 'https://api.firecrawl.dev/v0';\n\nconst TARGET_KEYWORDS = [\n  'coach', 'coaching', 'consultant', 'consulting', 'mentor'\n];\n\nconst GEO_KEYWORDS = ['riga', 'latvia', 'latvija'];\n\nconst TOOL_INDICATORS = [\n  'calendly', 'linktree', 'stripe', 'systeme.io', 'whatsapp',\n  'typeform', 'zoom', 'kajabi', 'teachable', 'notion'\n];\n\n// Function to scrape a URL\nasync function scrapeUrl(url) {\n  const response = await $http.request({\n    method: 'POST',\n    url: `${FIRECRAWL_API_URL}/scrape`,\n    headers: {\n      'Authorization': `Bearer ${FIRECRAWL_API_KEY}`,\n      'Content-Type': 'application/json'\n    },\n    body: {\n      url: url,\n      pageOptions: {\n        includeHtml: false,\n        onlyMainContent: true\n      }\n    }\n  });\n  return response;\n}\n\n// Function to check if profile matches criteria\nfunction matchesCriteria(content) {\n  const lowerContent = content.toLowerCase();\n  return TARGET_KEYWORDS.some(keyword => lowerContent.includes(keyword.toLowerCase()));\n}\n\n// Function to extract connections\nfunction extractConnections(content) {\n  const match = content.match(/([\\d,\\.]+\\+?)\\s*connections?/);\n  return match ? match[1] : null;\n}\n\n// Function to extract business type\nfunction extractBusinessType(content) {\n  const lowerContent = content.toLowerCase();\n  if (lowerContent.includes('coach') || lowerContent.includes('coaching')) return 'Coach';\n  if (lowerContent.includes('consultant') || lowerContent.includes('consulting')) return 'Consultant';\n  if (lowerContent.includes('agency')) return 'Agency';\n  if (lowerContent.includes('mentor') || lowerContent.includes('mentoring')) return 'Mentor';\n  return 'Service Provider';\n}\n\nconst linkedinLeads = [];\n\n// Sample LinkedIn profiles for demo\nconst sampleProfiles = [\n  'https://www.linkedin.com/in/coachriga/',\n  'https://www.linkedin.com/in/latviaconsultant/',\n  'https://www.linkedin.com/in/rigabusinessmentor/',\n  'https://www.linkedin.com/in/latviacoach/',\n  'https://www.linkedin.com/in/rigaconsulting/'\n];\n\n// Scrape profiles (limited for demo)\nfor (const profileUrl of sampleProfiles) {\n  try {\n    const scraped = await scrapeUrl(profileUrl);\n    \n    if (scraped && scraped.data) {\n      const content = scraped.data.markdown || '';\n      const metadata = scraped.data.metadata || {};\n      \n      if (matchesCriteria(content)) {\n        const lowerContent = content.toLowerCase();\n        const hasGeo = GEO_KEYWORDS.some(geo => lowerContent.includes(geo.toLowerCase()));\n        const toolMentions = TOOL_INDICATORS.filter(tool => lowerContent.includes(tool.toLowerCase()));\n        \n        linkedinLeads.push({\n          name: metadata.title || 'Unknown',\n          profile_url: metadata.sourceURL || profileUrl,\n          platform: 'LinkedIn',\n          business_type: extractBusinessType(content),\n          geographic_match: hasGeo,\n          tool_mentions: toolMentions.join(', '),\n          follower_count: extractConnections(content),\n          description: (metadata.description || '').substring(0, 200),\n          scraped_at: new Date().toISOString()\n        });\n      }\n    }\n    \n    // Rate limiting\n    await new Promise(resolve => setTimeout(resolve, 2000));\n    \n    if (linkedinLeads.length >= 25) break;\n  } catch (error) {\n    console.log(`Error scraping ${profileUrl}: ${error.message}`);\n  }\n}\n\nreturn linkedinLeads;"
+      },
+      "id": "scrape-linkedin",
+      "name": "Scrape LinkedIn",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 400]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combineBy": "combineAll"
+      },
+      "id": "merge-leads",
+      "name": "Merge Leads",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "operation": "create",
+        "title": "=Co-Build Leads - {{$now.format('YYYY-MM-DD')}}",
+        "options": {}
+      },
+      "id": "create-sheet",
+      "name": "Create Google Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [850, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": "={{ $('Create Google Sheet').item.json.spreadsheetId }}",
+        "sheetName": "Sheet1",
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "name": "={{ $json.name }}",
+            "profile_url": "={{ $json.profile_url }}",
+            "platform": "={{ $json.platform }}",
+            "business_type": "={{ $json.business_type }}",
+            "geographic_match": "={{ $json.geographic_match }}",
+            "tool_mentions": "={{ $json.tool_mentions }}",
+            "follower_count": "={{ $json.follower_count }}",
+            "description": "={{ $json.description }}",
+            "scraped_at": "={{ $json.scraped_at }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "write-leads",
+      "name": "Write Leads to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4,
+      "position": [1050, 300],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "YOUR_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Generate summary statistics\nconst items = $input.all();\n\nconst totalLeads = items.length;\nconst byPlatform = {};\nconst byBusinessType = {};\nlet geoMatches = 0;\nlet toolChaosCount = 0;\n\nitems.forEach(item => {\n  const data = item.json;\n  \n  // Count by platform\n  byPlatform[data.platform] = (byPlatform[data.platform] || 0) + 1;\n  \n  // Count by business type\n  byBusinessType[data.business_type] = (byBusinessType[data.business_type] || 0) + 1;\n  \n  // Count geographic matches\n  if (data.geographic_match) geoMatches++;\n  \n  // Count tool chaos indicators\n  if (data.tool_mentions && data.tool_mentions.length > 0) toolChaosCount++;\n});\n\n// Get sheet URL from previous node\nconst sheetId = $('Create Google Sheet').item.json.spreadsheetId;\nconst sheetUrl = `https://docs.google.com/spreadsheets/d/${sheetId}`;\n\nconst summary = {\n  totalLeads,\n  byPlatform,\n  byBusinessType,\n  geoMatches,\n  toolChaosCount,\n  sheetUrl,\n  date: new Date().toISOString().split('T')[0]\n};\n\nreturn [{ json: summary }];"
+      },
+      "id": "generate-summary",
+      "name": "Generate Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1250, 300]
+    },
+    {
+      "parameters": {
+        "sendTo": "info@buildwithstep.com",
+        "subject": "=Co-Build Lead Generation Complete - {{$json.date}}",
+        "emailType": "html",
+        "message": "=<h2>Lead Generation Completed Successfully! 🎉</h2>\n\n<h3>📊 Summary:</h3>\n<ul>\n  <li><strong>Total leads:</strong> {{$json.totalLeads}}</li>\n  <li><strong>Instagram:</strong> {{$json.byPlatform.Instagram || 0}}</li>\n  <li><strong>LinkedIn:</strong> {{$json.byPlatform.LinkedIn || 0}}</li>\n</ul>\n\n<h3>Breakdown by Business Type:</h3>\n<ul>\n  <li><strong>Coaches:</strong> {{$json.byBusinessType.Coach || 0}}</li>\n  <li><strong>Consultants:</strong> {{$json.byBusinessType.Consultant || 0}}</li>\n  <li><strong>Agencies:</strong> {{$json.byBusinessType.Agency || 0}}</li>\n  <li><strong>Mentors:</strong> {{$json.byBusinessType.Mentor || 0}}</li>\n  <li><strong>Other Service Providers:</strong> {{$json.byBusinessType['Service Provider'] || 0}}</li>\n</ul>\n\n<h3>📍 Additional Insights:</h3>\n<ul>\n  <li><strong>Geographic matches (Riga/Latvia):</strong> {{$json.geoMatches}}</li>\n  <li><strong>Profiles with tool chaos indicators:</strong> {{$json.toolChaosCount}}</li>\n</ul>\n\n<h3>📄 View Full Results:</h3>\n<p><a href=\"{{$json.sheetUrl}}\">Click here to open the Google Sheet</a></p>\n\n<hr>\n<p><em>This is an automated report from the Co-Build Lead Generation workflow.</em></p>",
+        "options": {}
+      },
+      "id": "send-email",
+      "name": "Send Email Notification",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [1450, 300],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "YOUR_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Every Sunday 8PM": {
+      "main": [
+        [
+          {
+            "node": "Scrape Instagram",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Scrape LinkedIn",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape Instagram": {
+      "main": [
+        [
+          {
+            "node": "Merge Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Scrape LinkedIn": {
+      "main": [
+        [
+          {
+            "node": "Merge Leads",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge Leads": {
+      "main": [
+        [
+          {
+            "node": "Create Google Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Google Sheet": {
+      "main": [
+        [
+          {
+            "node": "Write Leads to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Write Leads to Sheet": {
+      "main": [
+        [
+          {
+            "node": "Generate Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Summary": {
+      "main": [
+        [
+          {
+            "node": "Send Email Notification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "staticData": null,
+  "tags": [],
+  "triggerCount": 1,
+  "updatedAt": "2024-02-09T00:00:00.000Z",
+  "versionId": "1"
+}
